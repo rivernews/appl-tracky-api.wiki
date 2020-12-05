@@ -32,7 +32,7 @@ DRF does not implement update behavior for `ListSerializer`, so below only appli
 
 1. Gets instance (`QuerySet`) in db, it simply calls `self.get_object()`.
     - For `ListSerializer`, you can use `self.get_queryset().filter(uuid__in=your_uuid_list)` to get the instances.
-1. Create serializer instance - `serializer(instance=instance, data=request.data, partial=partial)`
+1. Create serializer instance - `serializer(instance=instance, data=request.data, partial=partial)`. Partial is only used when serializer is validating. Django's ORM is already doing partial update if attribute not passed over as kwargs in `instance.update()`.
     - For `ListSerializer`, do `serializer(instance=instances, data=request.data, partial=partial, many=True)`
 1. Run validation - call `serializer.is_valid(raise_exception=True)`, then jump to **Step 3** below.
     - For `ListSerializer`, no change needed
