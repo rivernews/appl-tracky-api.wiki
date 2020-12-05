@@ -27,13 +27,13 @@ However for other methods, like `PATCH`, etc, you'll have to add the method `def
 - HTTP PUT method -> calls `update()`
 - HTTP PATCH method -> you can call `partial_update()` -> in turns call `update(partial=True)`
 
-#### View `update()`
+#### View `def update(self, request, *args, **kwargs) -> Response(serializer.data)`
 DRF does not implement update behavior for `ListSerializer`, so below only applies to not `many` serializer case. However, for each steps below, we include what you should do if you want to implement and customize `update()` behavior for `ListSerializer`. You'll overwrite `def update()` on your serializer class, and perhaps checking if `request.data` is a list, then run your custom update logic.
 
 1. Gets instance (`QuerySet`) in db, it simply calls `self.get_object()`.
     - For `ListSerializer`, you can use `self.get_queryset().filter(uuid__in=your_uuid_list)` to get the instances.
-1. Create serializer instance - `serializer(instance, data=request.data, partial=partial)`
-    - For `ListSerializer`, do `serializer(instance, data=request.data, partial=partial, many=True)`
+1. Create serializer instance - `serializer(instance=instance, data=request.data, partial=partial)`
+    - For `ListSerializer`, do `serializer(instance=instances, data=request.data, partial=partial, many=True)`
 1. Run validation - call `serializer.is_valid(raise_exception=True)`, then jump to **Step 3** below.
     - For `ListSerializer`, no change needed
 1. Ready to commit to database - run `self.perform_update(serializer)`, jump to **Step 4** below.
@@ -55,8 +55,23 @@ To setup validation error, simply raise the exception `serializers.ValidationErr
 #### Write your own Validators
 Only do this if you want to reuse validation logic.
 
-### Step 4: Commit to Database (Not applicable for `GET` method)
-If you come from update operations (PUT/PATCH), will can `perform_update()` on viewset class.
+### Step 4: Commit to Database (Part 1) (Not applicable for `GET` method)
+If you come from update operations (PUT/PATCH), will call `perform_update()` on viewset class.
 
-#### `perform_update()`
-1. (`many=False`) It simply calls `serializer.save()`; you can overwrite attributes by passing kwargs e.g., `.save(user=enforced_user_object)`.
+If from POST request, will call `perform_create()` on viewset class instead.
+
+#### View `perform_update()`
+1. (`many=False`) It simply calls `serializer.save()`; you can overwrite attributes by passing kwargs e.g., `.save(user=enforced_user_object)`. This in turn calls serializer's `create()` or `update()`.  Then go to **Step 5** below.
+
+### Step 5: Commit to Database (Part 2)
+
+If in step 2, we create serializer by `instance=...`, then it'll automatically call `update()`; otherwise in step 2 if you pass `instance=None` or don't pass it, it'll automatically call `create()` here.
+
+#### Serializer `def update(self, instance/instances, validated_data) -> updated_instance(s)`
+
+1. Loops through `validated_data` items, assign data onto `instance` attributes, call `instance.save()`, and return `instance`.
+    - For `ListSerializer`, the 1st arg will be a list of instances, so we better use plural `instances` for arg name. We'll need to loop over each instance and update their attributes. Simply do so by calling `updated_instance = self.child.update(instance, validated_data)`, and return `updated_instance` at the end. No need to call `instance.save()` on each instance, because `self.child` is the singular (`many=False`) Serializer, and by default `def update()` on singular Serializer is already calling `instance.save()`.
+    - If you want to use `bulk_update(updated_instance, writable_fields)` which requires `Django>2.2`, you want to avoid calling `instance.save()` on each instance. Hence, either don't call `self.child.update(...)` and set attributes to instances yourself, or call `self.child.update(...)` but overwrite `def update()` on singular serializer class such that it does not call `instance.save()` when data is a list. 
+
+
+
