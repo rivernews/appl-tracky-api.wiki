@@ -13,5 +13,14 @@ The dominant way people is doing is, pop out the validated client data, use it, 
 
 ## Lifecycle (control flow) of DRF
 ### Step ?: Validation
-Calling `serializer.is_valid()` will call `validate()` on the serializer class.
-[Field level validation](https://www.django-rest-framework.org/api-guide/serializers/#field-level-validation) can be added and customized by implementing `validate_${field_name}()` on serializer class.
+Calling `serializer.is_valid()` will call the methods below on the serializer class. To customize, add these methods and customize them on the serializer class.
+#### [Object-level validation](https://www.django-rest-framework.org/api-guide/serializers/#object-level-validation)
+`def validate(self, parent_object) -> parent_object`
+
+To setup validation error, simply raise the exception `serializers.ValidationError`.
+
+#### [Field-level validation](https://www.django-rest-framework.org/api-guide/serializers/#field-level-validation)
+`def validate_${field_name}(self, attrs) -> attrs`
+
+#### Write your own Validators
+Only do this if you want to reuse validation logic.
