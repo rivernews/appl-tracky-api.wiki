@@ -10,3 +10,8 @@ By looking at several examples, like [on SO](https://stackoverflow.com/questions
 So we can probably assume that nested serializer supports GET, where it will return the full parent object with all children, relational field object embedded. But, when it's a PATCH/PUT that involves update, the parent serializer does not update them out of the box (not sure, however).
 
 The dominant way people is doing is, pop out the validated client data, use it, and update the nested fields manually. An important part like [this post](https://riptutorial.com/django-rest-framework/example/25521/updatable-nested-serializers) mentioned is to pop out the nested field data, so that DRF does not process on them while we still want to reuse DRF for the rest of the updates (like other non-relational fields on parent object)
+
+## Lifecycle (control flow) of DRF
+### Step ?: Validation
+Calling `serializer.is_valid()` will call `validate()` on the serializer class.
+[Field level validation](https://www.django-rest-framework.org/api-guide/serializers/#field-level-validation) can be added and customized by implementing `validate_${field_name}()` on serializer class.
