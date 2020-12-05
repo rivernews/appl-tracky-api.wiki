@@ -62,6 +62,7 @@ If from POST request, will call `perform_create()` on viewset class instead.
 
 #### View `perform_update()`
 1. (`many=False`) It simply calls `serializer.save()`; you can overwrite attributes by passing kwargs e.g., `.save(user=enforced_user_object)`. This in turn calls serializer's `create()` or `update()`.  Then go to **Step 5** below.
+    - For `ListSerializer `, kwargs supplied to `.save(...)` enforcing attribute overwriting, will be applied to **all instances**.
 
 ### Step 5: Commit to Database (Part 2)
 
